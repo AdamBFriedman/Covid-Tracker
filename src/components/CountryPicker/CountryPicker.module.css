@@ -1,4 +1,4 @@
 .formControl {
-  width: 30%;
+  width: min(100%, 400px);
   margin-bottom: 30px !important;
 }

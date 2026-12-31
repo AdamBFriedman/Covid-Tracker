@@ -1,75 +1,47 @@
-import React, { useState, useEffect } from 'react';
-import { Line, Bar } from 'react-chartjs-2';
-
-import { fetchDailyData } from '../../api';
+import React from 'react';
+import { Line } from 'react-chartjs-2';
 
 import styles from './Chart.module.css';
 
-const Chart = ({ data: { confirmed, recovered, deaths }, country }) => {
-  const [dailyData, setDailyData] = useState({});
-
-  useEffect(() => {
-    const fetchMyAPI = async () => {
-      const initialDailyData = await fetchDailyData();
-      setDailyData(initialDailyData);
-    };
-
-    fetchMyAPI();
-  }, []);
-
-//   const numberWithCommas = (x) => {
-//     return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-// }
-
-  const barChart = (
-    confirmed ? (
-      <Bar
-        data={{
-          labels: ['Infected', 'Recovered', 'Deaths'],
-          datasets: [
-            {
-              label: 'People',
-              backgroundColor: ['#98B4D4', '#36d4c1', '#DD4124'],
-              data: [confirmed.value.toString(), recovered.value, deaths.value],
-            },
-          ],
-        }}
-        options={{
-          legend: { display: false },
-          title: { display: true, text: `Current state in ${country}` },
-        }}
-      />
-    ) : null
-  );
-
-  const lineChart = (
-    dailyData[0] ? (
-      <Line
-        data={{
-          labels: dailyData.map(({ date }) => date),
-          datasets: [{
-            data: dailyData.map((data) => data.confirmed),
-            label: 'Infected',
-            borderColor: '#98B4D4',
-            fill: true,
-          }, {
-            data: dailyData.map((data) => data.deaths),
-            label: 'Deaths',
-            borderColor: '#DD4124',
-            backgroundColor: 'rgba(255, 0, 0, 0.5)',
-            fill: true,
-          },
-          ],
-        }}
-      />
-    ) : null
-  );
-
+function Chart({ data }) {
   return (
-    <div className={styles.container}>
-      {country ? barChart : lineChart}
-    </div>
+    <section className={styles.container} aria-label="Weekly COVID-19 reports">
+      {data.some(({ weeklyCases, weeklyDeaths }) => weeklyCases !== null || weeklyDeaths !== null) ? (
+        <Line
+          data={{
+            labels: data.map(({ date }) => date),
+            datasets: [
+              {
+                data: data.map(({ weeklyCases }) => weeklyCases),
+                label: 'Reported cases',
+                borderColor: '#98B4D4',
+                backgroundColor: 'rgba(152, 180, 212, 0.2)',
+                yAxisID: 'cases',
+                spanGaps: false,
+              },
+              {
+                data: data.map(({ weeklyDeaths }) => weeklyDeaths),
+                label: 'Reported deaths',
+                borderColor: '#DD4124',
+                backgroundColor: 'rgba(255, 0, 0, 0.2)',
+                yAxisID: 'deaths',
+                spanGaps: false,
+              },
+            ],
+          }}
+          options={{
+            title: { display: true, text: 'Reported cases and deaths by week (up to 52 weeks)' },
+            scales: {
+              yAxes: [
+                { id: 'cases', position: 'left', ticks: { beginAtZero: true }, scaleLabel: { display: true, labelString: 'Cases' } },
+                { id: 'deaths', position: 'right', ticks: { beginAtZero: true }, scaleLabel: { display: true, labelString: 'Deaths' }, gridLines: { drawOnChartArea: false } },
+              ],
+            },
+          }}
+        />
+      ) : <p>No weekly case or death figures were reported for this period.</p>}
+    </section>
   );
-};
+}
 
 export default Chart;
